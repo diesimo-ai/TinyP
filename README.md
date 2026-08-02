@@ -1,21 +1,263 @@
 # TinyP
 
-## Overview
+A lightweight post-training pruning module built on top of PyTorch's Modules.
 
-A lightweight pruning module for PyTorch models.
+Part of the `Tiny<X>` series: **TinyP** (pruning), [TinyQ](https://github.com/diesimo-ai/TinyQ)
+(quantization), TinyC (compiler), TinyI (interpreter).
 
+## Key features
 
-## References
+- **PTQ-style pruning**: prune `nn.Conv2d` and `nn.Linear` layers of a pretrained model
+- **Pruning methods**: `magnitude` (fine-grained, layer or global scope), `structured_conv`
+  (channel removal), `structured_mask` (channel zeroing), `lottery_ticket` (coming soon)
+- **Model support**: PyTorch models from [Hugging Face Hub](https://huggingface.co/models?library=pytorch),
+  torchvision, and any locally registered architecture
+- **Offline-first approach**: no automatic downloads from the cloud
+- **Built-in benchmarking**: sparsity, MACs, latency and memory footprint tracking
+- **Sparsity-aware fine-tuning**: masks are re-asserted after every optimizer step, so
+  gradients cannot resurrect pruned weights
 
-Github repo: https://github.com/diesimo-ai/TinyP
+### What each method actually buys you
 
-- MIT-6.5940 lecture: 
-    - Notes: 
-        - https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L03_Pruning_I.md
-        - https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L04_Pruning_II.md
-    - Slides: 
-        - https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/slides/slides-summary-fall-2024/L03-slide-summary.md
-        - https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/slides/slides-summary-fall-2024/L04-slide-summary.md
-    - Lab: https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/lab/notebooks/Lab1.ipynb
-- [pruning-lei-mao](/home/muntu/Work/Lab/gym/pruning-lei-mao/references.md)
+Pruning methods are not interchangeable, and TinyP does not pretend otherwise:
 
+| Method | Tensor shapes | Compression | Speedup | Works on |
+|---|---|---|---|---|
+| `magnitude` | unchanged | nonzero count only | none | any model |
+| `structured_conv` | **physically resized** | **real** | **real** | plain conv chains |
+| `structured_mask` | unchanged | nonzero count only | none | any model |
+| `lottery_ticket` | — | — | — | not yet implemented |
+
+Fine-grained pruning zeroes individual weights, so the tensor is the same size and dense
+hardware does the same work — the win needs a sparse-aware runtime to cash in. Channel
+pruning removes whole filters, so MACs and latency really drop, but it only applies where
+conv layers form a straight chain. TinyP refuses unsupported topologies rather than
+silently corrupting them.
+
+## Project Structure
+
+```
+TinyP/
+├── logs/                    # Benchmark and training logs
+├── models/                  # Local model storage + reference architectures
+│   └── vgg.py               # VGG-CIFAR10 (MIT 6.5940 Lab 1)
+├── scripts/
+│   └── fetch_assets.py      # One-time asset download (only network I/O)
+├── tests/                   # pytest suite, incl. golden checks from the lab
+├── tinyp.py                 # Core pruning library
+├── train.py                 # Sparsity-aware fine-tuning
+├── utils.py                 # Metrics, model loading, inference helpers
+├── examples.py              # CLI
+└── bench.py                 # Benchmarking tools
+```
+
+## Quick Start
+
+### 1. Installation
+
+> [!NOTE]
+> TinyP is built with efficiency in mind to be used at the edge (locally) on both CPU and
+> GPU based systems.
+
+```bash
+git clone https://github.com/diesimo-ai/TinyP.git
+cd TinyP
+
+# uv (recommended)
+uv venv --python 3.12
+uv pip install -e ".[profile,dev]"
+
+# or pip
+pip install -r requirements.txt
+```
+
+`torchprofile` is optional — TinyP falls back to a built-in MAC counter that needs nothing
+beyond `torch`.
+
+### 2. Download a model
+
+> [!IMPORTANT]
+> TinyP works in `offline-mode` only. Nothing reachable from `import tinyp` touches the
+> network; downloads are an explicit, separate command.
+
+```bash
+# MIT 6.5940 pretrained VGG on CIFAR-10, plus the dataset
+python scripts/fetch_assets.py --all
+```
+
+For Hugging Face models, download them yourself:
+
+```bash
+huggingface-cli download --resume-download facebook/opt-125m --local-dir ./models/facebook/opt-125m
+```
+
+### 3. Run pruning
+
+```python
+from tinyp import Pruner
+from utils import load_model
+
+# Load model
+model, _ = load_model("./models/vgg-cifar10/vgg.cifar.pretrained.pth", arch="vgg")
+
+# Create tinyp pruner object
+p = Pruner(model)
+
+# Prune model (magnitude, structured_conv or structured_mask)
+pruned = p.prune(sparsity=0.9, method="magnitude")
+
+# Inspect what happened, layer by layer
+for row in p.summary():
+    print(f"{row['name']:<28}{row['sparsity'] * 100:.2f}%")
+
+# Save pruned model
+p.export("./pruned_model.pth", pruned)
+```
+
+Structured pruning needs one example input to trace the graph:
+
+```python
+import torch
+
+pruned = Pruner(model).prune(
+    sparsity=0.3,
+    method="structured_conv",
+    example_input=torch.randn(1, 3, 32, 32),
+)
+```
+
+## Usage
+
+### 1. CLI Mode
+
+```bash
+python examples.py \
+    --model_path "./models/vgg-cifar10/vgg.cifar.pretrained.pth" \
+    --arch vgg \
+    --sparsity 0.9 \
+    --method magnitude \
+    --test_inference \
+    --pruned_path "./pruned_model.pth"
+```
+
+| Argument | Default | Description |
+|---|---|---|
+| `--model_path` | `None` | Local checkpoint or HF model directory |
+| `--arch` | `vgg` | Registered architecture name |
+| `--sparsity` | `0.9` | Target sparsity — `0.9` prunes 90% |
+| `--method` | `magnitude` | `magnitude`, `structured_conv`, `structured_mask`, `lottery_ticket` |
+| `--scope` | `layer` | `layer` for a per-tensor threshold, `global` for one across the model |
+| `--input_shape` | `3,32,32` | Example input shape, used to trace the graph |
+| `--finetune_epochs` | `0` | Epochs of sparsity-aware fine-tuning (`0` skips) |
+| `--test_inference` | off | Run an inference smoke test after pruning |
+| `--pruned_path` | `./pruned_model.pth` | Where to write the pruned state dict |
+
+### 2. Run performance benchmarking
+
+```bash
+python bench.py \
+    --model_path "./models/vgg-cifar10/vgg.cifar.pretrained.pth" \
+    --arch vgg --method structured_conv --sparsity 0.3 --eval
+```
+
+### 3. Recover accuracy with fine-tuning
+
+Aggressive pruning costs accuracy until the model is retrained. TinyP keeps the model
+sparse throughout — masks are re-asserted after every optimizer step:
+
+```python
+from train import finetune
+
+pruner = Pruner(model)
+pruned = pruner.prune(sparsity=0.9, method="magnitude")
+pruned, best_accuracy = finetune(pruned, train_loader, epochs=5,
+                                 pruner=pruner, test_loader=test_loader)
+```
+
+### 4. Choose per-layer sparsity with a sensitivity scan
+
+Layers differ in how much pruning they tolerate. Scan first, then assign:
+
+```python
+sparsities, curves = pruner.sensitivity_scan(eval_fn=lambda m: evaluate(m, test_loader))
+pruned = pruner.prune(sparsity_dict={"backbone.conv7.weight": 0.9,
+                                     "backbone.conv0.weight": 0.0})
+```
+
+## Roadmap
+
+### Current Focus
+
+- [x] Magnitude pruning (layer and global scope)
+- [x] Structured channel pruning with real tensor removal
+- [x] Sensitivity scan
+- [x] Sparsity-aware fine-tuning
+- [x] Benchmarking (sparsity, MACs, latency, memory)
+- [ ] Documentation and examples
+
+### Core Features
+
+- [ ] `lottery_ticket` — iterative magnitude pruning
+- [ ] `torch.fx` dependency graph → ResNet / MobileNet structured support
+- [ ] Gradient-based importance (first-order / Taylor criteria)
+- [ ] N:M semi-structured sparsity (2:4 for Ampere sparse tensor cores)
+- [ ] Foundation-model support (see [awesome-smol](https://github.com/afondiel/awesome-smol))
+- [ ] TinyP → TinyQ chaining: the full Deep Compression pipeline
+
+## Demo
+
+Structured pruning changes the architecture itself. VGG's first conv, before and after
+`structured_conv` at 30%:
+
+```diff
+  (backbone): Sequential(
+-   (conv0): Conv2d(3, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
+-   (bn0): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
++   (conv0): Conv2d(3, 45, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
++   (bn0): BatchNorm2d(45, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
+    (relu0): ReLU(inplace=True)
+```
+
+Fine-grained pruning leaves `print(model)` unchanged — the tensors keep their shape and
+only their contents become sparse. Use `pruner.summary()` instead:
+
+```
+Layer                       Shape                   Sparsity
+-------------------------------------------------------------
+backbone.conv0.weight       (64, 3, 3, 3)             89.93%
+backbone.conv1.weight       (128, 64, 3, 3)           90.00%
+backbone.conv2.weight       (256, 128, 3, 3)          90.00%
+...
+classifier.weight           (10, 512)                 89.96%
+```
+
+You can also use a tool like [NETRON](https://netron.app/) to compare both models in depth.
+
+## Benchmark Demo
+
+See [docs/results.md](docs/results.md) for the full measured results, hardware details and
+methodology.
+
+## Contributing
+
+Contributions are welcome!
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+This project started as a learning exercise from
+[MIT 6.5940: TinyML and Efficient Deep Learning Computing](https://hanlab.mit.edu/courses)
+by Prof. Song Han's [Han Lab](https://hanlab.mit.edu/), which taught me the core concepts
+behind neural network pruning.
+
+Special thanks to:
+
+- Prof. Song Han and the MIT Han Lab team for making the course and labs openly available
+- Lab 1 (Pruning), the reference implementation TinyP is refactored from — see my
+  [notes and lab solutions](https://github.com/afondiel/MIT-6.5940-Notes-Labs)
+- The lectures behind this work:
+  [L03 Pruning I](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L03_Pruning_I.md)
+  and [L04 Pruning II](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L04_Pruning_II.md)

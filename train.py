@@ -23,20 +23,26 @@ def _resolve_device(device: Optional[str]) -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-@torch.inference_mode()
 def evaluate(model: nn.Module, dataloader: DataLoader,
              device: Optional[str] = None, verbose: bool = True) -> float:
-    """Top-1 accuracy in percent. Adapted from MIT 6.5940 Lab 1, cell 14."""
+    """Top-1 accuracy in percent. Adapted from MIT 6.5940 Lab 1, cell 14.
+
+    The device move deliberately happens *outside* ``inference_mode``: tensors
+    allocated inside it are inference tensors, which autograd refuses to track,
+    so moving a model there would quietly make it untrainable and fine-tuning
+    would fail later with an error pointing at the wrong place.
+    """
     resolved = _resolve_device(device)
     model.to(resolved).eval()
 
     num_samples, num_correct = 0, 0
-    for inputs, targets in tqdm(dataloader, desc="eval", leave=False,
-                                disable=not verbose):
-        inputs, targets = inputs.to(resolved), targets.to(resolved)
-        predictions = model(inputs).argmax(dim=1)
-        num_samples += targets.size(0)
-        num_correct += (predictions == targets).sum().item()
+    with torch.inference_mode():
+        for inputs, targets in tqdm(dataloader, desc="eval", leave=False,
+                                    disable=not verbose):
+            inputs, targets = inputs.to(resolved), targets.to(resolved)
+            predictions = model(inputs).argmax(dim=1)
+            num_samples += targets.size(0)
+            num_correct += (predictions == targets).sum().item()
 
     return num_correct / num_samples * 100
 

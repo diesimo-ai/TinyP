@@ -210,17 +210,20 @@ def load_model(model_path: Optional[str], arch: Optional[str] = None,
     return model.to(device), aux
 
 
-@torch.inference_mode()
 def get_classification(model: nn.Module, inputs: torch.Tensor, topk: int = 1,
                        device: Optional[str] = None) -> List[List[int]]:
-    """Top-k class indices per sample — the vision counterpart of get_generation."""
+    """Top-k class indices per sample — the vision counterpart of get_generation.
+
+    The device move stays outside ``inference_mode``; see the note in
+    ``train.evaluate`` for why that placement matters.
+    """
     resolved = torch.device(device) if device else next(model.parameters()).device
     model.to(resolved).eval()
-    logits = model(inputs.to(resolved))
+    with torch.inference_mode():
+        logits = model(inputs.to(resolved))
     return logits.topk(topk, dim=1).indices.tolist()
 
 
-@torch.inference_mode()
 def get_generation(model: nn.Module, modality: str, input_data: Any,
                    tokenizer: Any = None, processor: Any = None,
                    device: Optional[str] = None,
@@ -229,6 +232,14 @@ def get_generation(model: nn.Module, modality: str, input_data: Any,
     resolved = torch.device(device) if device else next(model.parameters()).device
     model.to(resolved).eval()
 
+    with torch.inference_mode():
+        return _generate(model, modality, input_data, tokenizer, processor,
+                         resolved, max_new_tokens)
+
+
+def _generate(model: nn.Module, modality: str, input_data: Any, tokenizer: Any,
+              processor: Any, resolved: torch.device,
+              max_new_tokens: int) -> str:
     if modality == "text":
         if tokenizer is None:
             raise ValueError("Tokenizer must be provided for text modality")

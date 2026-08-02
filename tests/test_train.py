@@ -47,3 +47,29 @@ def test_finetune_returns_model_and_best_accuracy():
                            test_loader=_loader())
     assert isinstance(model, nn.Module)
     assert 0.0 <= best <= 100.0
+
+
+def test_evaluate_does_not_make_the_model_untrainable():
+    """Regression: model.to() inside inference_mode creates inference tensors,
+    which autograd refuses to track — fine-tuning then fails far from the cause."""
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = _model()                          # starts on CPU
+    evaluate(model, _loader(), device=device, verbose=False)
+
+    # Any training step after evaluation must still work.
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+    inputs = torch.randn(2, 3, 4, 4).to(device)
+    loss = model(inputs).sum()
+    loss.backward()
+    optimizer.step()
+    assert model[0].weight.grad is not None
+
+
+def test_get_classification_does_not_make_the_model_untrainable():
+    from utils import get_classification
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = _model()
+    get_classification(model, torch.randn(2, 3, 4, 4), topk=2, device=device)
+    model(torch.randn(2, 3, 4, 4).to(device)).sum().backward()
+    assert model[0].weight.grad is not None
