@@ -63,6 +63,9 @@ Assets download once, explicitly — TinyP is offline-first:
 # Tests
 .venv/bin/python -m pytest -q
 
+# Architectural invariants (offline-first, dropped security patterns)
+.venv/bin/python scripts/check_invariants.py
+
 # Lint
 .venv/bin/python -m ruff check --select=E,F,W --line-length=90 \
     tinyp.py utils.py train.py bench.py examples.py models/ scripts/ tests/
@@ -124,16 +127,21 @@ Do not "improve" it: the pretrained checkpoint loads with `strict=True` only if 
 
 ## Invariants
 
-Break any of these and something fails silently, far from the cause.
+Break any of these and something fails silently, far from the cause. The first and last are
+enforced by `scripts/check_invariants.py`, which runs in CI:
+
+```bash
+.venv/bin/python scripts/check_invariants.py
+```
+
+It is AST-based rather than grep-based on purpose — several docstrings quote the very
+patterns being banned in order to explain why they were dropped, and a textual search
+cannot tell prose from code.
 
 ### Offline-first
 
-`scripts/fetch_assets.py` is the **only** module performing network I/O. Nothing reachable
-from `import tinyp` may download anything. Verify:
-
-```bash
-grep -rn "urlretrieve\|download=True" --include="*.py" . | grep -v scripts/ | grep -v .venv
-```
+`scripts/` is the **only** directory permitted to perform network I/O. Nothing reachable
+from `import tinyp` may download anything. Enforced by the invariant checker.
 
 ### No inference overhead
 
@@ -181,8 +189,8 @@ one constant serve both.
 
 ### Security patterns deliberately not carried over
 
-Two Colab conveniences from the lab, both dropped on purpose. Do not restore them as a fix
-when a download fails:
+Two Colab conveniences from the lab, both dropped on purpose and enforced by the invariant
+checker. Do not restore them as a fix when a download fails:
 
 - **Global TLS-verification bypass** (`ssl._create_unverified_context`). It disables
   certificate checking for the whole process. The checkpoint host serves a valid

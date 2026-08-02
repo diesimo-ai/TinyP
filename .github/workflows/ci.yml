@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guards:
+    name: invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # AST-based, so docstrings that quote the banned patterns in order to
+      # explain why they were dropped are not mistaken for violations.
+      # Stdlib only — no torch needed, so this reports in seconds.
+      - name: Architectural invariants
+        run: python scripts/check_invariants.py
+
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+
+      - name: Create virtualenv
+        run: uv venv --python ${{ matrix.python-version }} .venv
+
+      # CPU-only wheels: the default PyPI torch pulls ~2.5 GB of CUDA runtime
+      # that a CI runner cannot use. Installed first so the editable install
+      # below sees the requirement already satisfied.
+      - name: Install CPU-only torch
+        run: |
+          uv pip install --python .venv/bin/python \
+            torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install TinyP
+        run: uv pip install --python .venv/bin/python -e ".[profile,dev]"
+
+      # Same commands documented in AGENTS.md, so local and CI cannot diverge.
+      - name: Lint
+        run: |
+          .venv/bin/python -m ruff check --select=E,F,W --line-length=90 \
+            tinyp.py utils.py train.py bench.py examples.py models/ scripts/ tests/
+
+      - name: Test
+        run: .venv/bin/python -m pytest -q
+
+      # The suite must stay hermetic: no downloaded checkpoints, no dataset, no
+      # GPU. CI is the only place that is enforced.
+      - name: Import check
+        run: .venv/bin/python -c "import tinyp, utils, train, bench, examples; print('imports ok')"

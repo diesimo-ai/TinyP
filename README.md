@@ -1,5 +1,9 @@
 # TinyP
 
+[![CI](https://github.com/diesimo-ai/TinyP/actions/workflows/ci.yml/badge.svg)](https://github.com/diesimo-ai/TinyP/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A lightweight post-training pruning module built on top of PyTorch's Modules.
 
 Part of the `Tiny<X>` series: **TinyP** (pruning), [TinyQ](https://github.com/diesimo-ai/TinyQ)
@@ -77,7 +81,8 @@ TinyP/
 ├── models/                  # Local model storage + reference architectures
 │   └── vgg.py               # VGG-CIFAR10 (MIT 6.5940 Lab 1)
 ├── scripts/
-│   └── fetch_assets.py      # One-time asset download (only network I/O)
+│   ├── fetch_assets.py      # One-time asset download (only network I/O)
+│   └── check_invariants.py  # AST guards: offline-first, dropped security patterns
 ├── tests/                   # pytest suite, incl. golden checks from the lab
 ├── tinyp.py                 # Core pruning library
 ├── train.py                 # Sparsity-aware fine-tuning
@@ -322,7 +327,19 @@ Full results, hardware details and methodology: [docs/results.md](docs/results.m
 
 ## Contributing
 
-Contributions are welcome!
+Contributions are welcome! CI runs lint, the full test suite on Python 3.10–3.12, and the
+architectural invariant checks. To reproduce it locally:
+
+```bash
+.venv/bin/python scripts/check_invariants.py
+.venv/bin/python -m ruff check --select=E,F,W --line-length=90 \
+    tinyp.py utils.py train.py bench.py examples.py models/ scripts/ tests/
+.venv/bin/python -m pytest -q
+```
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
