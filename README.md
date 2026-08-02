@@ -7,32 +7,55 @@ Part of the `Tiny<X>` series: **TinyP** (pruning), [TinyQ](https://github.com/di
 
 ## Key features
 
-- **PTQ-style pruning**: prune `nn.Conv2d` and `nn.Linear` layers of a pretrained model
-- **Pruning methods**: `magnitude` (fine-grained, layer or global scope), `structured_conv`
-  (channel removal), `structured_mask` (channel zeroing), `lottery_ticket` (coming soon)
+TinyP implements the classic pruning pipeline — **train → prune → fine-tune** — picking up
+from a model that is already trained:
+
+```
+   [pretrained dense model]  ->  prune  ->  fine-tune  ->  (iterate)
+                                   |           |
+                             TinyP.prune()   TinyP.finetune()
+```
+
+- **Prunes** `nn.Conv2d` and `nn.Linear` layers of any pretrained PyTorch model
+- **Pruning criterion** — *which* weights to remove: weight magnitude `|W|`, per-layer or
+  global. First-order (Taylor) and second-order (Hessian) saliency are on the roadmap.
+- **Pruning granularity** — *what structure* the sparsity has: unstructured (fine-grained)
+  and structured (filter / channel). Block-wise N:M is on the roadmap.
+- **Fine-tuning for accuracy recovery**: masks are re-asserted after every optimizer step,
+  so gradient updates cannot resurrect pruned weights
+- **Sensitivity scan**: measure each layer's tolerance to sparsity, then assign per-layer
+  ratios instead of a uniform one
 - **Model support**: PyTorch models from [Hugging Face Hub](https://huggingface.co/models?library=pytorch),
   torchvision, and any locally registered architecture
 - **Offline-first approach**: no automatic downloads from the cloud
 - **Built-in benchmarking**: sparsity, MACs, latency and memory footprint tracking
-- **Sparsity-aware fine-tuning**: masks are re-asserted after every optimizer step, so
-  gradients cannot resurrect pruned weights
 
-### What each method actually buys you
+### Criterion × granularity
 
-Pruning methods are not interchangeable, and TinyP does not pretend otherwise:
+Every method is a choice on those two axes, and the granularity is what decides whether you
+get a speedup:
 
-| Method | Tensor shapes | Compression | Speedup | Works on |
-|---|---|---|---|---|
-| `magnitude` | unchanged | nonzero count only | none | any model |
-| `structured_conv` | **physically resized** | **real** | **real** | plain conv chains |
-| `structured_mask` | unchanged | nonzero count only | none | any model |
-| `lottery_ticket` | — | — | — | not yet implemented |
+| Method | Criterion | Granularity | Tensor shapes | Speedup | Works on |
+|---|---|---|---|---|---|
+| `magnitude` | \|W\| | unstructured (fine-grained) | unchanged | none | any model |
+| `structured_conv` | L2 norm per channel | structured (filter) | **resized** | **real** | plain conv chains |
+| `structured_mask` | L2 norm per channel | structured, simulated | unchanged | none | any model |
+| `lottery_ticket` | \|W\| + weight rewinding | unstructured | — | — | not yet implemented |
 
-Fine-grained pruning zeroes individual weights, so the tensor is the same size and dense
-hardware does the same work — the win needs a sparse-aware runtime to cash in. Channel
-pruning removes whole filters, so MACs and latency really drop, but it only applies where
-conv layers form a straight chain. TinyP refuses unsupported topologies rather than
-silently corrupting them.
+**Unstructured pruning** removes individual weights anywhere in the network. It reaches the
+highest compression for a given accuracy, but the resulting sparsity is irregular: dense
+CPU/GPU kernels cannot skip the zeros, and the cost of looking up sparse indices
+(*indirection overhead*) cancels what little is saved. The result is **zero speedup** without
+specialized sparse hardware.
+
+**Structured pruning** removes whole filters, so the layer simply becomes a smaller *dense*
+layer. Standard hardware benefits immediately, with no indexing tricks — at the price of a
+lower achievable compression ratio. It only applies where conv layers form a straight chain;
+TinyP refuses residual, grouped and branching topologies rather than silently corrupting
+them.
+
+That trade-off is the central one in pruning, and TinyP's benchmark reports both sides
+rather than picking the flattering number.
 
 ## Project Structure
 
@@ -197,12 +220,31 @@ pruned = pruner.prune(sparsity_dict={"backbone.conv7.weight": 0.9,
 
 ### Core Features
 
-- [ ] `lottery_ticket` — iterative magnitude pruning
-- [ ] `torch.fx` dependency graph → ResNet / MobileNet structured support
-- [ ] Gradient-based importance (first-order / Taylor criteria)
-- [ ] N:M semi-structured sparsity (2:4 for Ampere sparse tensor cores)
+**Better criteria** — *which* weights to remove
+
+- [ ] Taylor pruning: first-order saliency `|∂L/∂w · w|`, which catches small weights that
+      still carry a large gradient
+- [ ] Second-order (Hessian / Optimal Brain Damage) saliency
+
+**Better granularity** — *what structure* the sparsity has
+
+- [ ] Block-wise N:M sparsity (2:4 on NVIDIA Ampere) — high sparsity with enough regularity
+      for hardware to actually exploit it
+- [ ] `torch.fx` dependency graph → structured pruning for ResNet / MobileNet
+
+**Better schedules** — *when* to prune
+
+- [ ] Iterative pruning: prune a fraction, fine-tune, repeat, instead of one shot
+- [ ] `lottery_ticket` — iterative magnitude pruning with weights rewound to their original
+      initialisation
+- [ ] Dynamic sparse training: let the connectivity pattern change during training
+
+**Deployment**
+
+- [ ] Sparse storage formats (bitmask / CSR) so unstructured sparsity is a real file-size win
 - [ ] Foundation-model support (see [awesome-smol](https://github.com/afondiel/awesome-smol))
 - [ ] TinyP → TinyQ chaining: the full Deep Compression pipeline
+      (prune → quantize → Huffman coding)
 
 ## Demo
 
@@ -257,11 +299,12 @@ The headline: fine-grained pruning compresses ~10× but does not accelerate at a
 accuracy after five epochs of fine-tuning.
 
 > [!NOTE]
-> "Size (nonzero)" is the theoretical size if zeros were free. On disk, a 90%-pruned
-> `state_dict` is still 35.24 MB, and PyTorch's own sparse tensors only get it to 31.66 MB —
-> COO stores four int64 indices per nonzero for a 4D conv weight. A bitmask plus packed
-> values reaches 4.68 MB (7.53×). Structured pruning needs none of that: its checkpoint is
-> an ordinary dense file, 1.84× smaller.
+> "Size (nonzero)" is the theoretical size if zeros were free — not what lands on disk. A
+> 90%-pruned `state_dict` is still **35.24 MB** dense; CSR gets it to 17.67 MB (2.0×) and a
+> bitmask plus packed values to 4.68 MB (**7.53×**). Sparse formats spend real bytes
+> recording *where* the nonzeros are, so the often-quoted 10× is an upper bound rather than
+> a delivered number. Structured pruning needs no special format at all: its checkpoint is
+> an ordinary dense file, 1.84× smaller. See [docs/results.md](docs/results.md).
 
 Full results, hardware details and methodology: [docs/results.md](docs/results.md).
 

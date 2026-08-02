@@ -2587,7 +2587,7 @@ Mirror TinyQ's section order exactly: title, one-line description, **Key feature
 
 Required content:
 
-- Key features: PTQ-style pruning of `nn.Conv2d` and `nn.Linear`; four methods with a table stating which change tensor shapes; offline-first; built-in benchmarking; sparsity-aware fine-tuning.
+- Key features: train -> prune -> fine-tune pipeline over `nn.Conv2d` and `nn.Linear`, organized by criterion x granularity; four methods with a table stating which change tensor shapes; offline-first; built-in benchmarking; sparsity-aware fine-tuning.
 - Quick Start snippet:
   ```python
   from tinyp import Pruner

@@ -90,16 +90,29 @@ model:
 | Format | Size | Ratio |
 |---|---|---|
 | Dense `state_dict` (`torch.save`) | 35.24 MB | 1.00× |
-| PyTorch sparse tensors (`.to_sparse()`) | 31.66 MB | 1.11× |
+| COO sparse (`.to_sparse()`) | 31.66 MB | 1.11× |
+| CSR sparse (2D reshape, int64 indices) | 17.67 MB | 1.99× |
 | Bitmask + packed nonzero values | 4.68 MB | **7.53×** |
 | *Theoretical (nonzero count only)* | *3.54 MiB* | *9.95×* |
 
-PyTorch's built-in sparse tensors recover almost nothing here: COO stores one int64 index
-per dimension per nonzero, so a 4D conv weight pays 32 bytes of index for every 4 bytes of
-value. A bitmask (1 bit per element) plus packed values gets 7.53×, close to the theoretical
-ceiling. **The gap between 9.95× and 7.53× is the cost of recording *where* the nonzeros
-are** — unavoidable for unstructured sparsity, and precisely why Deep Compression follows
-pruning with quantization and Huffman coding.
+Every sparse format spends real bytes recording **where** the nonzeros are, and that
+overhead dominates at float32 precision:
+
+- **COO** stores one int64 index *per dimension* per nonzero, so a 4D conv weight pays
+  32 bytes of index for every 4 bytes of value. It recovers essentially nothing.
+- **CSR** — the format named in the lecture notes — stores one int64 column index per
+  nonzero plus a row-pointer array. That is still 8 bytes of index per 4 bytes of value,
+  landing at 2×, not 10×.
+- **A bitmask** costs 1 bit per element regardless of density, which is why it reaches
+  7.53× and gets closest to the ceiling.
+
+So the commonly quoted "90% sparsity → 10× smaller model" is an **upper bound assuming
+index overhead is free**, not a delivered figure. Narrowing that gap is exactly why Deep
+Compression follows pruning with quantization (fewer bits per value, so indices hurt less
+in relative terms) and then Huffman coding.
+
+Structured pruning sidesteps the entire issue: its 19.16 MB checkpoint is an ordinary dense
+tensor file needing no special format, decoder, or hardware support.
 
 Structured pruning needs none of this: its 19.16 MB checkpoint is an ordinary dense tensor
 file, 1.84× smaller with no format change.

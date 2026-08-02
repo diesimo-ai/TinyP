@@ -3,14 +3,23 @@
 Refactored from MIT 6.5940 (TinyML and Efficient Deep Learning Computing),
 Lab 1: Pruning. https://hanlab.mit.edu/courses
 
-Two families of method, with deliberately different guarantees:
+TinyP implements the train -> prune -> fine-tune pipeline, starting from an
+already-trained dense model. Each method is a choice on two axes:
 
-* **Unstructured** (``magnitude``, ``structured_mask``) zero weights in place
-  and retain masks. Tensor shapes never change, so there is no speedup — the
-  win is in the nonzero count, which needs sparse-aware hardware to cash in.
-* **Structured** (``structured_conv``) physically resizes tensors, so MACs and
-  latency really drop. It only applies to models whose conv layers form a
-  plain chain; anything else is refused rather than silently corrupted.
+* **Criterion** — which weights to remove. Currently weight magnitude ``|W|``,
+  per-layer or global. Taylor (first-order) and Hessian (second-order)
+  saliency are future work.
+* **Granularity** — what structure the sparsity has, which is what decides
+  whether a speedup is even possible:
+
+  - *Unstructured / fine-grained* (``magnitude``, ``structured_mask``) zeroes
+    weights in place and retains masks. Tensor shapes never change, so dense
+    kernels do identical work and indirection overhead cancels the rest:
+    no speedup without sparse-aware hardware. The win is compression.
+  - *Structured / filter-level* (``structured_conv``) physically resizes
+    tensors, leaving a smaller dense layer that standard hardware
+    accelerates immediately. It only applies to models whose conv layers form
+    a plain chain; anything else is refused rather than silently corrupted.
 """
 import copy
 import operator
