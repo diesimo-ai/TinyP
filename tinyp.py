@@ -87,6 +87,13 @@ def _trace_execution_order(model: nn.Module,
     counts: Dict[str, int] = defaultdict(int)
     handles = []
 
+    # Follow the model rather than demanding the caller pre-place the input;
+    # a CPU example_input against a CUDA model is an easy mistake to make.
+    try:
+        example_input = example_input.to(next(model.parameters()).device)
+    except StopIteration:
+        pass
+
     def make_hook(name: str) -> Callable:
         def hook(module: nn.Module, _inputs, _output) -> None:
             counts[name] += 1

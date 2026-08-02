@@ -102,16 +102,18 @@ def main(args) -> None:
     original_stats = profile_model(model, dummy_input, args.device, eval_fn)
 
     print(f"Pruning with {args.method} at sparsity={args.sparsity}...")
-    pruner = Pruner(copy.deepcopy(model))
+    # eval_fn moves the model to the accelerator; bring it back so the pruned
+    # copy starts from the same device the benchmark reports on.
+    pruner = Pruner(copy.deepcopy(model).to(args.device))
     pruned = pruner.prune(sparsity=args.sparsity, method=args.method,
                           example_input=dummy_input)
 
     print("Profiling pruned model...")
     pruned_stats = profile_model(pruned, dummy_input, args.device, eval_fn)
 
-    table = compare(original_stats, pruned_stats)
-    print(f"\n{table}\n")
-    logger.info("\n%s", table)
+    # setup_logging attaches a StreamHandler, so logger.info already reaches
+    # the console; printing as well would duplicate the whole table.
+    logger.info("\n%s", compare(original_stats, pruned_stats))
 
 
 if __name__ == "__main__":

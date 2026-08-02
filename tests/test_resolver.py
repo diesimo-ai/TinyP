@@ -78,3 +78,12 @@ def test_trace_leaves_training_mode_unchanged():
     model.train()
     _trace_execution_order(model, CIFAR_INPUT)
     assert model.training is True
+
+
+def test_trace_moves_example_input_to_the_model_device():
+    """A CPU example_input against a CUDA model must not raise."""
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA device")
+    model = build("vgg").cuda()
+    chain = _resolve_conv_chain(model, torch.randn(1, 3, 32, 32))  # CPU input
+    assert len(chain) == 8
