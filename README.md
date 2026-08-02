@@ -239,8 +239,31 @@ You can also use a tool like [NETRON](https://netron.app/) to compare both model
 
 ## Benchmark Demo
 
-See [docs/results.md](docs/results.md) for the full measured results, hardware details and
-methodology.
+VGG-CIFAR10, the same pretrained model as the lab. Dense baseline: **92.95%** accuracy,
+9.23 M params, 35.20 MiB, 606 M MACs, 5.9–6.3 ms CPU latency.
+
+| | `magnitude` @ 0.9 | `structured_conv` @ 0.3 |
+|---|---|---|
+| Sparsity | 89.95% | 0.00% (tensors resized instead) |
+| Params | 9.23 M (1.00×) | 5.01 M (**1.84×**) |
+| Size (nonzero) | 3.54 MiB (9.95×) | 19.13 MiB (1.84×) |
+| MACs | 606 M (1.00×) | 305 M (**1.98×**) |
+| CPU latency | 5.50 ms (1.06× — noise) | 3.84 ms (**1.63×**) |
+| Accuracy, no fine-tune | 14.57% | 36.80% |
+| Accuracy, 5-epoch fine-tune | **91.93%** (−1.02 pts) | **92.35%** (−0.60 pts) |
+
+The headline: fine-grained pruning compresses ~10× but does not accelerate at all, while
+30% channel pruning gives a real 1.63× speedup. Both recover to within ~1 point of dense
+accuracy after five epochs of fine-tuning.
+
+> [!NOTE]
+> "Size (nonzero)" is the theoretical size if zeros were free. On disk, a 90%-pruned
+> `state_dict` is still 35.24 MB, and PyTorch's own sparse tensors only get it to 31.66 MB —
+> COO stores four int64 indices per nonzero for a 4D conv weight. A bitmask plus packed
+> values reaches 4.68 MB (7.53×). Structured pruning needs none of that: its checkpoint is
+> an ordinary dense file, 1.84× smaller.
+
+Full results, hardware details and methodology: [docs/results.md](docs/results.md).
 
 ## Contributing
 
