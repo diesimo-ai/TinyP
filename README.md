@@ -327,15 +327,10 @@ Full results, hardware details and methodology: [docs/results.md](docs/results.m
 
 ## Contributing
 
-Contributions are welcome! CI runs lint, the full test suite on Python 3.10–3.12, and the
-architectural invariant checks. To reproduce it locally:
+Contributions are welcome! Please see the [Contributing Guidelines](CONTRIBUTING.md).
 
-```bash
-.venv/bin/python scripts/check_invariants.py
-.venv/bin/python -m ruff check --select=E,F,W --line-length=90 \
-    tinyp.py utils.py train.py bench.py examples.py models/ scripts/ tests/
-.venv/bin/python -m pytest -q
-```
+CI runs lint, the full test suite on Python 3.10–3.12, and the architectural invariant
+checks — `CONTRIBUTING.md` has the commands to reproduce it locally.
 
 ## Changelog
 

@@ -76,9 +76,18 @@ Initial release. TinyP refactors [MIT 6.5940](https://hanlab.mit.edu/courses) La
 
 #### Documentation
 
-- `README.md`, `AGENTS.md` (canonical agent instructions) and `CLAUDE.md`.
+- `README.md`, `CONTRIBUTING.md`, `AGENTS.md` (canonical agent instructions) and
+  `CLAUDE.md`.
 - `docs/specs/` — design and implementation plan.
 - `docs/results.md` — measured benchmarks with hardware details and methodology.
+
+#### Continuous integration
+
+- GitHub Actions workflow: lint and the full suite on Python 3.10–3.12 with CPU-only torch
+  wheels, plus a fast stdlib-only job for architectural invariants.
+- `scripts/check_invariants.py` — AST-based enforcement of offline-first and the two
+  dropped security patterns. Parsing rather than grepping matters here, because several
+  docstrings quote those patterns in order to explain why they were dropped.
 
 ### Security
 
