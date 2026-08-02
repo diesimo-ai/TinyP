@@ -1,7 +1,10 @@
 # AGENTS.md
 
-Guidance for coding agents working in this repository. Vendor-neutral: this is the
-canonical instructions file, and `CLAUDE.md` points here.
+Canonical, vendor-neutral guidance for coding agents working in this repository. Complete on
+its own — nothing here depends on another file.
+
+Claude Code users have a separate `CLAUDE.md` tuned to that harness and the maintainer's
+machine; it does not supersede anything here.
 
 ## Read this first
 
@@ -200,10 +203,14 @@ checker. Do not restore them as a fix when a download fails:
 
 ## Working norms
 
-- **Plan first.** Start complex or multi-step tasks in Plan Mode (Claude Code: `Shift+Tab`
-  ×2); refine the plan before implementing. Trivial single-step changes may skip it.
+- **Plan first.** Start complex or multi-step tasks in your harness's plan mode; refine the
+  plan before implementing. Trivial single-step changes may skip it.
+- Break multi-step work into subtasks small enough to finish well within your context
+  window, and keep a visible task list.
 - Prefer adding a regression test that reproduces the exact failing path over a test that
   merely asserts the fix.
+- Long-running commands — dependency installs, fine-tuning runs — belong in the background
+  rather than blocking on a foreground timeout.
 
 ## Conventions
 
