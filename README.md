@@ -212,23 +212,27 @@ Structured pruning changes the architecture itself. VGG's first conv, before and
 ```diff
   (backbone): Sequential(
 -   (conv0): Conv2d(3, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
--   (bn0): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
+-   (bn0): BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, ...)
 +   (conv0): Conv2d(3, 45, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1), bias=False)
-+   (bn0): BatchNorm2d(45, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)
++   (bn0): BatchNorm2d(45, eps=1e-05, momentum=0.1, affine=True, ...)
     (relu0): ReLU(inplace=True)
 ```
+
+The lab's original code does *not* show this — it warns that "Tensor's shape has been
+changed, but the print info of model doesn't change", because `weight.set_()` leaves
+`out_channels` stale. TinyP updates the module attributes too.
 
 Fine-grained pruning leaves `print(model)` unchanged — the tensors keep their shape and
 only their contents become sparse. Use `pruner.summary()` instead:
 
 ```
-Layer                       Shape                   Sparsity
+Layer                       Shape                    Sparsity
 -------------------------------------------------------------
-backbone.conv0.weight       (64, 3, 3, 3)             89.93%
-backbone.conv1.weight       (128, 64, 3, 3)           90.00%
-backbone.conv2.weight       (256, 128, 3, 3)          90.00%
+backbone.conv0.weight       (64, 3, 3, 3)              89.99%
+backbone.conv1.weight       (128, 64, 3, 3)            90.00%
+backbone.conv2.weight       (256, 128, 3, 3)           90.00%
 ...
-classifier.weight           (10, 512)                 89.96%
+classifier.weight           (10, 512)                  90.00%
 ```
 
 You can also use a tool like [NETRON](https://netron.app/) to compare both models in depth.

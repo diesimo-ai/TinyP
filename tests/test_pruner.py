@@ -144,3 +144,40 @@ def test_unknown_scope_raises():
 def test_lottery_ticket_is_an_explicit_stub():
     with pytest.raises(NotImplementedError, match="iterative magnitude"):
         Pruner(_tiny_model()).prune(method="lottery_ticket")
+
+
+def test_masks_follow_the_model_across_devices():
+    """Regression: masks are allocated at prune time (CPU) but fine-tuning
+    runs on the accelerator, so apply() must migrate them."""
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA device")
+    model = _tiny_model()                       # pruned on CPU
+    pruner = Pruner(model)
+    pruner.prune(sparsity=0.5, method="magnitude")
+
+    model.cuda()                                # fine-tuning moves it
+    with torch.no_grad():
+        model[0].weight.add_(1.0)
+    pruner.apply()                              # must not raise
+    assert get_sparsity(model[0].weight) == pytest.approx(0.5, abs=0.02)
+    assert pruner.masks["0.weight"].is_cuda     # cached after migration
+
+
+def test_finetune_end_to_end_on_accelerator():
+    """The exact path that failed: prune on CPU, evaluate, then fine-tune."""
+    from torch.utils.data import DataLoader, TensorDataset
+
+    from train import evaluate, finetune
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    loader = DataLoader(
+        TensorDataset(torch.randn(16, 3, 4, 4), torch.randint(0, 2, (16,))),
+        batch_size=8)
+
+    model = _tiny_model()
+    pruner = Pruner(model)
+    pruner.prune(sparsity=0.5, method="magnitude")
+    evaluate(model, loader, device=device, verbose=False)
+    finetune(model, loader, epochs=1, pruner=pruner, device=device,
+             test_loader=loader)
+    assert get_sparsity(model[0].weight) == pytest.approx(0.5, abs=0.02)

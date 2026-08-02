@@ -521,11 +521,21 @@ class Pruner:
 
         Call after each optimizer step during fine-tuning, or gradient updates
         will resurrect the pruned weights.
+
+        Masks are allocated on whichever device the model occupied at prune
+        time, which is typically CPU, while fine-tuning happens on an
+        accelerator. Migrated masks are cached so the transfer happens once
+        rather than on every optimizer step.
         """
         target = model if model is not None else self.model
         for name, param in target.named_parameters():
-            if name in self.masks:
-                param.mul_(self.masks[name])
+            mask = self.masks.get(name)
+            if mask is None:
+                continue
+            if mask.device != param.device:
+                mask = mask.to(param.device)
+                self.masks[name] = mask
+            param.mul_(mask)
 
     def attach(self, model: Optional[nn.Module] = None) -> None:
         """Re-assert masks before every forward pass.
