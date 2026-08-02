@@ -10,10 +10,22 @@ Part of the `Tiny<X>` series: **TinyP** (pruning), [TinyQ](https://github.com/di
 TinyP implements the classic pruning pipeline — **train → prune → fine-tune** — picking up
 from a model that is already trained:
 
-```
-   [pretrained dense model]  ->  prune  ->  fine-tune  ->  (iterate)
-                                   |           |
-                             TinyP.prune()   TinyP.finetune()
+```mermaid
+flowchart LR
+    A["Pretrained<br/>dense model"]
+
+    subgraph tinyp ["TinyP"]
+        direction LR
+        B["Prune<br/>Pruner.prune()"]
+        C["Fine-tune<br/>finetune()"]
+        B --> C
+    end
+
+    D["Compressed model<br/>sparse, or structurally smaller"]
+
+    A --> B
+    C --> D
+    C -.->|"iterate for higher sparsity"| B
 ```
 
 - **Prunes** `nn.Conv2d` and `nn.Linear` layers of any pretrained PyTorch model
