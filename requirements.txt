@@ -1,0 +1,11 @@
+torch>=2.1.0
+torchvision>=0.16.0
+numpy>=1.24.0
+tqdm>=4.65.0
+psutil>=5.9.0
+
+# Optional extras:
+#   torchprofile>=0.0.4     exact MAC counts (TinyP falls back to a built-in counter)
+#   transformers>=4.40.0    Hugging Face model loading
+#   matplotlib>=3.7.0       weight-distribution and sensitivity plots
+#   pytest>=8.0.0           test suite
