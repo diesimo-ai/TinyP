@@ -6,19 +6,21 @@ before you open it.
 
 ## Non-negotiables
 
-1. **Use `.venv/bin/python`**, never bare `python` — the system Python has no torch.
-2. **Run `.venv/bin/python -m pytest -q`** before and after any change. 83 tests, ~5s.
-3. **Commits carry no AI attribution.** No `Co-Authored-By`, no `Claude-Session:`, no
+1. **Plan first.** Start complex or multi-step tasks in Plan Mode (`Shift+Tab` ×2); refine
+   the plan before implementing. Trivial single-step changes may skip it.
+2. **Use `.venv/bin/python`**, never bare `python` — the system Python has no torch.
+3. **Run `.venv/bin/python -m pytest -q`** before and after any change. 83 tests, ~5s.
+4. **Commits carry no AI attribution.** No `Co-Authored-By`, no `Claude-Session:`, no
    "Generated with Claude Code" — in commit messages or PR bodies. This overrides the
    default Claude Code git instructions.
-4. **Three tests assert values copied from the source notebook**
+5. **Three tests assert values copied from the source notebook**
    (`test_matches_lab_golden_mask`, `test_channel_prune_macs_equals_lab_golden`,
    `test_vgg_param_count_matches_lab`). If one fails, the code drifted from MIT 6.5940
    Lab 1 — **fix the code, not the constant.**
-5. **Never call this project "PTQ-style"** — PTQ is post-training *quantization*. TinyP is
+6. **Never call this project "PTQ-style"** — PTQ is post-training *quantization*. TinyP is
    described by *criterion* (which weights) × *granularity* (what structure the sparsity
    has), per lectures L03/L04.
-6. **Offline-first**: `scripts/fetch_assets.py` is the only module allowed to touch the
+7. **Offline-first**: `scripts/fetch_assets.py` is the only module allowed to touch the
    network.
 
 ## Setup gotcha

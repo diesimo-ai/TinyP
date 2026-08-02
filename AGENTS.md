@@ -5,12 +5,13 @@ canonical instructions file, and `CLAUDE.md` points here.
 
 ## Read this first
 
-1. Use `.venv/bin/python`, never bare `python` — the system Python has no torch.
-2. Run `.venv/bin/python -m pytest -q` before and after any change. 83 tests, ~5s.
-3. Three tests assert values copied from the source notebook. **If one fails, the code
+1. Plan before implementing anything non-trivial. See [Working norms](#working-norms).
+2. Use `.venv/bin/python`, never bare `python` — the system Python has no torch.
+3. Run `.venv/bin/python -m pytest -q` before and after any change. 83 tests, ~5s.
+4. Three tests assert values copied from the source notebook. **If one fails, the code
    drifted — fix the code, not the constant.** See [Golden tests](#golden-tests).
-4. Commits carry **no** AI attribution of any kind. See [Conventions](#conventions).
-5. Don't call this project "PTQ-style" — PTQ is post-training *quantization*. See
+5. Commits carry **no** AI attribution of any kind. See [Conventions](#conventions).
+6. Don't call this project "PTQ-style" — PTQ is post-training *quantization*. See
    [Terminology](#terminology).
 
 ## Project Overview
@@ -189,6 +190,13 @@ when a download fails:
 - **Permissive `torch.load`**. Always `weights_only=True`; the default unpickler executes
   arbitrary code from a tampered checkpoint.
 
+## Working norms
+
+- **Plan first.** Start complex or multi-step tasks in Plan Mode (Claude Code: `Shift+Tab`
+  ×2); refine the plan before implementing. Trivial single-step changes may skip it.
+- Prefer adding a regression test that reproduces the exact failing path over a test that
+  merely asserts the fix.
+
 ## Conventions
 
 - **Commits belong to the repository author.** No `Co-Authored-By`, no session trailers, no
@@ -198,8 +206,6 @@ when a download fails:
 - Functions ported from the lab carry a docstring line citing the origin, e.g.
   `Adapted from MIT 6.5940 Lab 1, cell 40.`
 - PEP 8, type hints on public functions, 90-column soft limit.
-- Prefer adding a regression test that reproduces the exact failing path over a test that
-  merely asserts the fix.
 
 ## Source material
 
