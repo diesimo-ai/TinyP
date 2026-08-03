@@ -22,7 +22,7 @@ ENV/
 docs/specs/
 references/
 resources/
-PROMTP-LIB.md
+PROMPT-LIB.md
 
 # Project specific
 models/**

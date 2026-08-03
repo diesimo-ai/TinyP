@@ -193,7 +193,7 @@ If you hit `UnsupportedTopologyError`, that is usually TinyP working as intended
 
 ## Feature Requests
 
-- Check the [Roadmap](README.md#roadmap) first
+- Check the [Roadmap](ROADMAP.md) first
 - Describe the use case clearly
 - Explain the benefits, and for a new pruning method state its criterion and granularity
 - Consider implementation complexity, and whether the speedup or compression claim can be

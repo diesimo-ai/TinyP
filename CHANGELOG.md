@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing yet. See the [Roadmap](README.md#roadmap) for what is planned.
+Nothing yet. See the [Roadmap](ROADMAP.md) for what is planned.
 
 ## [0.1.0] - 2026-08-03
 
@@ -76,7 +76,7 @@ Initial release. TinyP refactors [MIT 6.5940](https://hanlab.mit.edu/courses) La
 
 #### Documentation
 
-- `README.md`, `CONTRIBUTING.md`, `AGENTS.md` (canonical agent instructions) and
+- `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `AGENTS.md` (canonical agent instructions) and
   `CLAUDE.md`.
 - `docs/results.md` — measured benchmarks with hardware details and methodology.
 

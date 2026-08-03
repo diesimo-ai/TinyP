@@ -225,42 +225,20 @@ pruned = pruner.prune(sparsity_dict={"backbone.conv7.weight": 0.9,
 
 ## Roadmap
 
-### Current Focus
+See [ROADMAP.md](ROADMAP.md) for the full plan — new pruning criteria, granularities and
+schedules, the benchmarking needed to compare them, and the deployment work that turns
+sparsity into an actual saving.
 
-- [x] Magnitude pruning (layer and global scope)
-- [x] Structured channel pruning with real tensor removal
-- [x] Sensitivity scan
-- [x] Sparsity-aware fine-tuning
-- [x] Benchmarking (sparsity, MACs, latency, memory)
-- [ ] Documentation and examples
+Nearest milestones:
 
-### Core Features
-
-**Better criteria** — *which* weights to remove
-
-- [ ] Taylor pruning: first-order saliency `|∂L/∂w · w|`, which catches small weights that
-      still carry a large gradient
-- [ ] Second-order (Hessian / Optimal Brain Damage) saliency
-
-**Better granularity** — *what structure* the sparsity has
-
-- [ ] Block-wise N:M sparsity (2:4 on NVIDIA Ampere) — high sparsity with enough regularity
-      for hardware to actually exploit it
-- [ ] `torch.fx` dependency graph → structured pruning for ResNet / MobileNet
-
-**Better schedules** — *when* to prune
-
-- [ ] Iterative pruning: prune a fraction, fine-tune, repeat, instead of one shot
-- [ ] `lottery_ticket` — iterative magnitude pruning with weights rewound to their original
-      initialisation
-- [ ] Dynamic sparse training: let the connectivity pattern change during training
-
-**Deployment**
-
-- [ ] Sparse storage formats (bitmask / CSR) so unstructured sparsity is a real file-size win
-- [ ] Foundation-model support (see [awesome-smol](https://github.com/afondiel/awesome-smol))
-- [ ] TinyP → TinyQ chaining: the full Deep Compression pipeline
-      (prune → quantize → Huffman coding)
+- `torch.fx` dependency graph, so ResNet / MobileNet can be structurally pruned instead of
+  refused
+- Taylor (first-order) saliency as an alternative to magnitude
+- N:M semi-structured sparsity (2:4)
+- Iterative pruning, and `lottery_ticket`
+- Sparse storage formats, so unstructured sparsity is a real file-size win
+- Chaining into [TinyQ](https://github.com/diesimo-ai/TinyQ) for the full Deep Compression
+  pipeline
 
 ## Demo
 
