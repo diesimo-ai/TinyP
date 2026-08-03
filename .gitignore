@@ -18,6 +18,12 @@ ENV/
 *.swp
 *.swo
 
+# Local working material — kept out of the published module
+docs/specs/
+references/
+resources/
+PROMTP-LIB.md
+
 # Project specific
 models/**
 !models/*.py

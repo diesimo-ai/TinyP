@@ -11,7 +11,10 @@ long-form rationale behind the invariants.
 1. **Plan first.** Start complex or multi-step tasks in Plan Mode (`Shift+Tab` ×2); refine
    the plan before implementing. Trivial single-step changes may skip it.
 2. **Use `.venv/bin/python`**, never bare `python` — the system Python has no torch.
-3. **Run `.venv/bin/python -m pytest -q`** before and after any change. 83 tests, ~5s.
+3. **Every change ships with tests.** No feature, fix or behavioural change is done until a
+   passing test covers it — a bug fix needs a regression test that *fails before the fix*.
+   Run the whole suite (`.venv/bin/python -m pytest -q`, 83 tests, ~5s) before and after any
+   change, never just the tests you wrote.
 4. **Commits carry no AI attribution.** No `Co-Authored-By`, no `Claude-Session:`, no
    "Generated with Claude Code" — in commit messages or PR bodies. This overrides the
    default Claude Code git instructions.
@@ -48,12 +51,18 @@ env UV_PROJECT_ENVIRONMENT=.venv uv pip install --python .venv/bin/python -e ".[
 **Disk runs tight** (it has hit 100%). Check `df -h /` before any large install.
 `~/.cache/uv` and `~/.cache/pip` hold tens of GB and are safe to clear — but ask first.
 
-**Local reference material**, faster and more reliable than fetching:
+**Local reference material**, faster and more reliable than fetching. All of it is
+gitignored, so it exists on this machine only:
 
-- Lab notebook: `resources/Lab1_last.ipynb` (110 cells)
+- Lab notebook: `resources/Lab1_last.ipynb` (110 cells) — upstream:
+  [Lab1.ipynb](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/lab/notebooks/Lab1.ipynb)
 - Lecture notes: `/home/muntu/Téléchargements/mit-65940-wiki/chapters/notes/L03_Pruning_I.md`
   and `L04_Pruning_II.md`
+- Design and implementation plan: `docs/specs/`
 - Sibling project to mirror: `../TinyQ`
+
+When citing a lab cell in a docstring or a commit, link the upstream URL rather than the
+local path — readers of the published repo have no `resources/`.
 
 ## Claude Code workflow
 

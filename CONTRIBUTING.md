@@ -69,6 +69,28 @@ git commit -m "feat: brief description of your changes"
 Use `feat:`, `fix:`, `docs:`, `test:`, `refactor:` or `chore:`, and explain *why* in the
 body, not just what.
 
+## Every change ships with tests
+
+**No feature, fix or behavioural change is ready for a PR until it is covered by a test that
+passes.** This is not negotiable, and it is the single most important rule in this document.
+
+- A **new feature** gets tests for its contract: the target behaviour, the shape/type
+  guarantees it makes, and every input it is expected to reject.
+- A **bug fix** gets a regression test that reproduces the exact failing path — one that
+  fails before your fix and passes after. A test that merely asserts the corrected output,
+  without exercising the route that broke, does not count.
+- A **refactor** keeps the existing suite green without loosening any assertion. If you had
+  to weaken a test to make a refactor pass, the refactor changed behaviour.
+
+Run the full suite before pushing, not just the tests you wrote:
+
+```bash
+python -m pytest -q
+```
+
+State in the PR description what you tested and how. "Tested manually" is not sufficient for
+anything that ships.
+
 ## Things that will fail CI
 
 Three rules are machine-enforced. Please check them before opening a PR.

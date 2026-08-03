@@ -78,7 +78,6 @@ Initial release. TinyP refactors [MIT 6.5940](https://hanlab.mit.edu/courses) La
 
 - `README.md`, `CONTRIBUTING.md`, `AGENTS.md` (canonical agent instructions) and
   `CLAUDE.md`.
-- `docs/specs/` — design and implementation plan.
 - `docs/results.md` — measured benchmarks with hardware details and methodology.
 
 #### Continuous integration

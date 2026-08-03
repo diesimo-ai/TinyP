@@ -1,7 +1,6 @@
 # TinyP
 
 [![CI](https://github.com/diesimo-ai/TinyP/actions/workflows/ci.yml/badge.svg)](https://github.com/diesimo-ai/TinyP/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A lightweight post-training pruning module built on top of PyTorch's Modules.

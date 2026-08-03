@@ -41,9 +41,8 @@ axes:
   - **Structured / filter-level**: removes whole channels, leaving a smaller *dense* layer
     that standard hardware accelerates immediately. Lower achievable compression.
 
-"PTQ-style pruning" is a category error that appeared in the original scaffold prompt
-(`PROMTP-LIB.md`). Those prompt files are kept as historical records — do not propagate the
-phrase into code or docs.
+"PTQ-style pruning" is a category error that appeared in this project's original scaffold
+prompt. Do not propagate the phrase into code or docs.
 
 ## Setup
 
@@ -203,6 +202,12 @@ checker. Do not restore them as a fix when a download fails:
 
 ## Working norms
 
+- **Every change ships with tests.** No feature, fix or behavioural change is ready for a PR
+  until a passing test covers it. New features get tests for their contract — target
+  behaviour, shape/type guarantees, and every input they should reject. Bug fixes get a
+  regression test that fails before the fix and passes after. Refactors keep the suite green
+  without weakening any assertion; if you had to loosen a test, the refactor changed
+  behaviour. Run the whole suite before declaring done, not just the tests you wrote.
 - **Plan first.** Start complex or multi-step tasks in your harness's plan mode; refine the
   plan before implementing. Trivial single-step changes may skip it.
 - Break multi-step work into subtasks small enough to finish well within your context
@@ -224,12 +229,14 @@ checker. Do not restore them as a fix when a download fails:
 
 ## Source material
 
-Reference implementation: MIT 6.5940 Lab 1 (Pruning). A local copy lives at
-`resources/Lab1_last.ipynb` (110 cells). Lecture notes L03 (Pruning I) and L04 (Pruning II)
-from the author's `MIT-6.5940-Notes-Labs` repo. Course: https://hanlab.mit.edu/courses
+Reference implementation:
+[MIT 6.5940 Lab 1 (Pruning)](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/lab/notebooks/Lab1.ipynb).
+Cell numbers cited throughout this file refer to that notebook. Lecture notes
+[L03 Pruning I](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L03_Pruning_I.md)
+and [L04 Pruning II](https://github.com/afondiel/MIT-6.5940-Notes-Labs/blob/main/chapters/notes/L04_Pruning_II.md).
+Course: https://hanlab.mit.edu/courses
 
-- Design and plan: `docs/specs/`
-- Measured benchmark results: `docs/results.md`
+Measured benchmark results: `docs/results.md`
 
 ## Place in the family
 
