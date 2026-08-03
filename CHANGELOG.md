@@ -78,7 +78,9 @@ Initial release. TinyP refactors [MIT 6.5940](https://hanlab.mit.edu/courses) La
 
 - `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `AGENTS.md` (canonical agent instructions) and
   `CLAUDE.md`.
-- `docs/results.md` — measured benchmarks with hardware details and methodology.
+- `BENCHMARK.md` — hardware-agnostic protocol for running and interpreting benchmarks,
+  with a results template and a pre-publication checklist.
+- `docs/results.md` — that protocol applied end to end, with measured numbers.
 
 #### Continuous integration
 

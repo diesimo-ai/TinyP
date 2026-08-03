@@ -1,6 +1,11 @@
-# TinyP Benchmark Results
+# TinyP Benchmark Results — VGG-CIFAR10
 
-VGG-CIFAR10, the same pretrained model used in MIT 6.5940 Lab 1.
+A worked instance of the protocol in [`BENCHMARK.md`](../BENCHMARK.md): one model, one
+machine, every step followed and every number reported. Use it as the template for your own
+runs — the hardware and checkpoint below are incidental, the shape of the report is not.
+
+Model is VGG-CIFAR10, the same pretrained network used in MIT 6.5940 Lab 1, which makes the
+dense baseline independently checkable against the lab's published figure.
 
 ## Setup
 
@@ -14,14 +19,14 @@ VGG-CIFAR10, the same pretrained model used in MIT 6.5940 Lab 1.
 | Software | torch 2.13.0+cu130, torchvision 0.28.0+cu130, torchprofile 0.1.0, Python 3.12.3 |
 | Measured | 2026-08-02, TinyP v0.1.0 |
 
-**Methodology.** Latency is measured on **CPU** with batch size 1 and a 3×32×32 input —
-20 warmup iterations then 100 timed — because CPU inference is the closer analogue of an
-edge deployment. Accuracy is measured on GPU over the full test split. MACs come from
-`torchprofile`. Fine-tuning is 5 epochs of SGD (lr 0.01, momentum 0.9, weight decay 1e-4,
-cosine annealing), with pruning masks re-asserted after every optimizer step.
+Protocol as specified in `BENCHMARK.md`, with these run-specific choices: latency on **CPU**
+at batch size 1 with a 3×32×32 input, 20 warmup then 100 timed iterations; accuracy on GPU
+over the full test split; MACs from `torchprofile`; fine-tuning 5 epochs of SGD (lr 0.01,
+momentum 0.9, weight decay 1e-4, cosine annealing) with masks re-asserted after every
+optimizer step.
 
-Dense CPU latency varied between 5.86 ms and 6.25 ms across runs (~6% run-to-run noise);
-treat any speedup below ~1.1× as no speedup.
+**Noise floor:** dense CPU latency varied between 5.86 ms and 6.25 ms across runs (~6%).
+Any speedup below ~1.1× is reported below as noise.
 
 ## Dense baseline
 
@@ -34,11 +39,10 @@ treat any speedup below ~1.1× as no speedup.
 | CPU latency | 5.86 – 6.25 ms |
 
 The accuracy matches the figure reported in the lab, confirming the checkpoint and
-architecture are faithful.
+architecture are faithful. Reproducing a known baseline before measuring anything else is
+worth the two minutes — it catches a wrong checkpoint or a drifted architecture immediately.
 
-## Results
-
-### `magnitude` — fine-grained, 90% sparsity, layer scope
+## `magnitude` — fine-grained, 90% sparsity, layer scope
 
 | Metric | Original | Pruned | Ratio |
 |---|---|---|---|
@@ -51,15 +55,15 @@ architecture are faithful.
 | Accuracy | 92.95% | 14.57% | — |
 | **Accuracy after 5-epoch fine-tune** | 92.95% | **91.93%** | −1.02 pts |
 
-Ten-fold reduction in nonzero weights, **zero** reduction in computation or latency. This
-is the expected result, not a shortcoming: fine-grained sparsity is irregular, so a dense
-GEMM kernel does exactly the same work whether or not the operands are zero. Realizing the
-win requires either sparse-aware hardware or a format change (see below).
+Ten-fold reduction in nonzero weights, **zero** reduction in computation or latency. That is
+the expected result, not a shortcoming: fine-grained sparsity is irregular, so a dense GEMM
+kernel does exactly the same work whether or not the operands are zero. The 1.06× latency
+figure sits inside the 6% noise floor and is not a speedup.
 
-Uniform 90% sparsity costs 78 accuracy points up front. Fine-tuning recovers nearly all of
-it. Per-layer rates chosen from `sensitivity_scan()` would do better than uniform.
+Uniform 90% sparsity costs 78 accuracy points up front, and fine-tuning recovers nearly all
+of it. Per-layer rates chosen from `sensitivity_scan()` would do better than a uniform ratio.
 
-### `structured_conv` — channel pruning, 30% ratio
+## `structured_conv` — channel pruning, 30% ratio
 
 | Metric | Original | Pruned | Ratio |
 |---|---|---|---|
@@ -73,7 +77,7 @@ it. Per-layer rates chosen from `sensitivity_scan()` would do better than unifor
 | **Accuracy after 5-epoch fine-tune** | 92.95% | **92.35%** | −0.60 pts |
 
 Sparsity reads 0% because nothing was zeroed — the tensors are physically smaller. Every
-metric is a genuine reduction, with no special runtime required.
+other metric is a genuine reduction, requiring no special runtime.
 
 Two results worth naming, both of which the lab asks about directly:
 
@@ -85,8 +89,8 @@ Two results worth naming, both of which the lab asks about directly:
 ## Storage: reported vs. achievable
 
 `bench.py`'s "Size (nonzero)" is a *theoretical* figure — the size the weights would occupy
-if every zero were free. It is not what lands on disk. Measured, for the 90% magnitude-pruned
-model:
+if every zero were free. It is not what lands on disk. Measured, for the 90%
+magnitude-pruned model:
 
 | Format | Size | Ratio |
 |---|---|---|
@@ -107,16 +111,13 @@ overhead dominates at float32 precision:
 - **A bitmask** costs 1 bit per element regardless of density, which is why it reaches
   7.53× and gets closest to the ceiling.
 
-So the commonly quoted "90% sparsity → 10× smaller model" is an **upper bound assuming
-index overhead is free**, not a delivered figure. Narrowing that gap is exactly why Deep
-Compression follows pruning with quantization (fewer bits per value, so indices hurt less
-in relative terms) and then Huffman coding.
+So the commonly quoted "90% sparsity → 10× smaller model" is an **upper bound assuming index
+overhead is free**, not a delivered figure. Narrowing that gap is exactly why Deep
+Compression follows pruning with quantization (fewer bits per value, so indices hurt less in
+relative terms) and then entropy coding.
 
-Structured pruning sidesteps the entire issue: its 19.16 MB checkpoint is an ordinary dense
-tensor file needing no special format, decoder, or hardware support.
-
-Structured pruning needs none of this: its 19.16 MB checkpoint is an ordinary dense tensor
-file, 1.84× smaller with no format change.
+Structured pruning sidesteps the issue entirely: its 19.16 MB checkpoint is an ordinary
+dense tensor file, 1.84× smaller with no special format, decoder or hardware support.
 
 ## Choosing between them
 
@@ -140,4 +141,11 @@ python bench.py --model_path models/vgg-cifar10/vgg.cifar.pretrained.pth \
 python examples.py --model_path models/vgg-cifar10/vgg.cifar.pretrained.pth \
     --arch vgg --method magnitude --sparsity 0.9 --finetune_epochs 5 \
     --pruned_path models/pruned-vgg-magnitude-0.9.pth
+
+python examples.py --model_path models/vgg-cifar10/vgg.cifar.pretrained.pth \
+    --arch vgg --method structured_conv --sparsity 0.3 --finetune_epochs 5 \
+    --pruned_path models/pruned-vgg-structured-0.3.pth
 ```
+
+Numbers will differ on other hardware. The protocol in [`BENCHMARK.md`](../BENCHMARK.md)
+does not.

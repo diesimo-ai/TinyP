@@ -83,6 +83,7 @@ TinyP/
 │   ├── fetch_assets.py      # One-time asset download (only network I/O)
 │   └── check_invariants.py  # AST guards: offline-first, dropped security patterns
 ├── tests/                   # pytest suite, incl. golden checks from the lab
+├── BENCHMARK.md             # How to run and read benchmarks
 ├── tinyp.py                 # Core pruning library
 ├── train.py                 # Sparsity-aware fine-tuning
 ├── utils.py                 # Metrics, model loading, inference helpers
@@ -199,6 +200,9 @@ python bench.py \
     --arch vgg --method structured_conv --sparsity 0.3 --eval
 ```
 
+[BENCHMARK.md](BENCHMARK.md) explains what each metric means, how to avoid the measurement
+mistakes that flatter a method, and what to record.
+
 ### 3. Recover accuracy with fine-tuning
 
 Aggressive pruning costs accuracy until the model is retrained. TinyP keeps the model
@@ -301,6 +305,7 @@ accuracy after five epochs of fine-tuning.
 > a delivered number. Structured pruning needs no special format at all: its checkpoint is
 > an ordinary dense file, 1.84× smaller. See [docs/results.md](docs/results.md).
 
+How to run and interpret benchmarks: [BENCHMARK.md](BENCHMARK.md).
 Full results, hardware details and methodology: [docs/results.md](docs/results.md).
 
 ## Contributing

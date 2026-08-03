@@ -117,7 +117,9 @@ the chain dynamically and refuses residual, grouped and branching topologies.
 masks after every optimizer step via callbacks (cell 72).
 
 **`bench.py`** — `profile_model` and `compare`. Reports dense **and** nonzero-counted size
-as separate rows.
+as separate rows. Before producing or reporting any benchmark number, follow the protocol
+in `BENCHMARK.md` — it covers the noise floor, which metrics cannot improve for a given
+granularity, and the measurement mistakes that manufacture a speedup.
 
 **`examples.py`** — CLI. `build_parser()` is separate from `main()` so flags are testable
 without running anything.

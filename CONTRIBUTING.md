@@ -158,8 +158,9 @@ To add one:
 6. Add a row to the criterion × granularity table in `README.md` and an entry in
    `CHANGELOG.md`
 
-**Be honest about what it delivers.** If a method does not reduce MACs, its table row says
-so. TinyP reports that unstructured pruning gives no speedup because that is true, and a
+**Be honest about what it delivers.** Measure it with the protocol in
+[BENCHMARK.md](BENCHMARK.md) and report every metric, including the ones that did not
+improve. If a method does not reduce MACs, its table row says so. TinyP reports that unstructured pruning gives no speedup because that is true, and a
 benchmark that flatters a method is worse than no benchmark.
 
 If your method physically resizes tensors, it must go through `_resolve_conv_chain`, and it
@@ -197,7 +198,7 @@ If you hit `UnsupportedTopologyError`, that is usually TinyP working as intended
 - Describe the use case clearly
 - Explain the benefits, and for a new pruning method state its criterion and granularity
 - Consider implementation complexity, and whether the speedup or compression claim can be
-  measured with `bench.py`
+  measured with the protocol in [BENCHMARK.md](BENCHMARK.md)
 
 ## License
 
