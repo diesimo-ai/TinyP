@@ -3,9 +3,6 @@
 Canonical, vendor-neutral guidance for coding agents working in this repository. Complete on
 its own — nothing here depends on another file.
 
-Claude Code users have a separate `CLAUDE.md` tuned to that harness and the maintainer's
-machine; it does not supersede anything here.
-
 ## Read this first
 
 1. Plan before implementing anything non-trivial. See [Working norms](#working-norms).
@@ -83,7 +80,8 @@ Assets download once, explicitly — TinyP is offline-first:
     --arch vgg --method structured_conv --sparsity 0.3 --device cpu --eval
 ```
 
-No CI pipeline. No remote configured yet.
+CI (`.github/workflows/ci.yml`) runs the invariant checks, lint and the full suite on
+Python 3.10–3.12. No git remote is configured yet.
 
 ## Architecture
 
@@ -245,8 +243,7 @@ conventions rather than inventing new ones:
 
 - `../TinyQ` — quantization, the most mature; TinyP mirrors its flat layout and CLI arg
   shapes
-- `../Quantizer.old` — TinyQ's predecessor
-- `../TinyMLC`, `../TinyKernel`, `../TinyRuntime` — compiler/runtime toolchain, scaffolds
+- `../TinyD`, `../TinyN`, `../TinyC`, `../TinyMLC` — compiler/runtime toolchain, scaffolds
 
 Pruning and quantization compose (prune → quantize → Huffman = Deep Compression), so
 `Pruner.prune()` returns an ordinary `nn.Module` that `Quantizer.quantize()` accepts

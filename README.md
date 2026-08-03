@@ -275,8 +275,9 @@ You can also use a tool like [NETRON](https://netron.app/) to compare both model
 
 ## Benchmark Demo
 
-VGG-CIFAR10, the same pretrained model as the lab. Dense baseline: **92.95%** accuracy,
-9.23 M params, 35.20 MiB, 606 M MACs, 5.9–6.3 ms CPU latency.
+VGG-CIFAR10, the same pretrained model as the lab, measured on an RTX 4050 Laptop /
+i5-12450HX with torch 2.13. Dense baseline: **92.95%** accuracy, 9.23 M params, 35.20 MiB,
+606 M MACs, 5.9–6.3 ms CPU latency.
 
 | | `magnitude` @ 0.9 | `structured_conv` @ 0.3 |
 |---|---|---|

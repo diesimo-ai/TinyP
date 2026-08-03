@@ -12,6 +12,7 @@ VGG-CIFAR10, the same pretrained model used in MIT 6.5940 Lab 1.
 | CPU | 12th Gen Intel Core i5-12450HX (8 torch threads) |
 | GPU | NVIDIA GeForce RTX 4050 Laptop (6 GB) |
 | Software | torch 2.13.0+cu130, torchvision 0.28.0+cu130, torchprofile 0.1.0, Python 3.12.3 |
+| Measured | 2026-08-02, TinyP v0.1.0 |
 
 **Methodology.** Latency is measured on **CPU** with batch size 1 and a 3×32×32 input —
 20 warmup iterations then 100 timed — because CPU inference is the closer analogue of an
