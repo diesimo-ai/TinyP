@@ -6,7 +6,7 @@
 A lightweight post-training pruning module built on top of PyTorch's Modules.
 
 Part of the `Tiny<X>` series: **TinyP** (pruning), [TinyQ](https://github.com/diesimo-ai/TinyQ)
-(quantization), TinyC (compiler), TinyI (interpreter).
+(quantization), TinyN (NAS), TinyD (Distiller), TinyC (compiler).
 
 ## Key features
 
